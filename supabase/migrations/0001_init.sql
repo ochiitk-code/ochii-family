@@ -221,3 +221,9 @@ insert into members (id, name, short_name, role, color, color_bg, color_fg, sort
   (5, '翔',   '翔', 'member', '#1E3A8A', '#E0E7FF', '#1E3A8A', 5);
 
 insert into family_settings (id) values (1);
+
+-- アプリのサーバー（service_role）が読み書きできるようにする
+-- （プロジェクト作成時に「新しいテーブルへのAPIアクセスを自動付与」がオフでも動くように明示）
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
