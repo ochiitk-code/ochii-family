@@ -3,8 +3,9 @@ import { db, must } from "@/lib/db";
 import { requireMember } from "@/lib/session";
 import { getMembers, memberMap } from "@/lib/members";
 import { getSettings } from "@/lib/settings";
-import { listMeals, type Meal } from "@/lib/meals";
-import { isDinnerHidden, SLOT_LABEL, SLOTS } from "@/lib/meal-core";
+import { getQuiz, listMeals, type Meal } from "@/lib/meals";
+import DinnerQuiz from "@/components/DinnerQuiz";
+import { isDinnerHidden, isQuizOpen, SLOT_LABEL, SLOTS } from "@/lib/meal-core";
 import { addDays, isValidDate, jstDate, mondayOf, weekdayLabel, weekdayOf } from "@/lib/time";
 import GohanTabs from "@/components/GohanTabs";
 import { ChevronLeft, ChevronRight, SparkIcon } from "@/components/Icons";
@@ -19,13 +20,16 @@ export default async function GohanPage({ searchParams }: { searchParams: Promis
   const base = isValidDate(date) ? date : today;
   const from = mondayOf(base);
   const to = addDays(from, 6);
-  const [members, s, meals, quizzes, wanted] = await Promise.all([
+  const [members, s, meals, quizzes, wanted, todayQuiz] = await Promise.all([
     getMembers(),
     getSettings(),
     listMeals(from, to),
     db().from("meal_quizzes").select("date, knower_ids").gte("date", from).lte("date", to).then((r) => must<{ date: string; knower_ids: number[] }[]>(r)),
     db().from("wanted_foods").select("id, created_by").then((r) => must<{ id: string; created_by: number }[]>(r)),
+    getQuiz(today),
   ]);
+  const quizOpen = !!todayQuiz && !todayQuiz.settled && isQuizOpen(today);
+  const canAnswer = quizOpen && !todayQuiz!.knower_ids.includes(me.id);
   const mm = memberMap(members);
   const knowers = new Map(quizzes.map((q) => [q.date, q.knower_ids]));
   const wantedBy = new Map(wanted.map((w) => [w.id, w.created_by]));
@@ -54,6 +58,22 @@ export default async function GohanPage({ searchParams }: { searchParams: Promis
   return (
     <main className="page">
       <GohanTabs active="menu" />
+      {quizOpen && todayQuiz && (
+        <section className="card" style={{ border: "2px solid #F59E0B" }}>
+          <h2 className="h2">夕食当てクイズ</h2>
+          {canAnswer ? (
+            <DinnerQuiz
+              date={today}
+              choices={todayQuiz.choices}
+              myChoice={todayQuiz.answers.find((a) => a.member_id === me.id)?.choice ?? null}
+              answeredNames={todayQuiz.answers.map((a) => mm.get(a.member_id)?.name ?? "").filter(Boolean)}
+              points={s.points_quiz}
+            />
+          ) : (
+            <span className="small muted">あなたは今夜の夕食を知っているので出題側です。回答：{todayQuiz.answers.length}人</span>
+          )}
+        </section>
+      )}
       <div className="row between" style={{ padding: "0 4px" }}>
         <div className="row" style={{ gap: 2 }}>
           <Link href={`/gohan?date=${addDays(from, -7)}`} aria-label="前の週" className="btn sm" style={{ padding: "0 8px" }}><ChevronLeft /></Link>

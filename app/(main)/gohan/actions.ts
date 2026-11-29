@@ -108,7 +108,7 @@ export async function answerQuizAction(date: string, choice: number): Promise<Ac
   const me = await requireMember();
   try {
     await answerQuiz(date, me.id, choice);
-    revalidatePath("/");
+    revalidatePath("/gohan");
     return { message: "予想しました" };
   } catch (e) {
     return { error: (e as Error).message };

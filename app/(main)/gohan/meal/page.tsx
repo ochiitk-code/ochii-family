@@ -33,8 +33,8 @@ export default async function MealPage({ searchParams }: { searchParams: Promise
         {head}
         <section className="card">
           <strong>今夜の夕食はクイズ中です</strong>
-          <p className="small muted" style={{ margin: 0 }}>18:00に公開されます。予想はホーム画面からどうぞ。夕食を決めた人だけが、締め切り前に中身を見たり直したりできます。</p>
-          <Link href="/" className="btn primary">ホームでクイズに答える</Link>
+          <p className="small muted" style={{ margin: 0 }}>18:00に公開されます。予想は「ごはん」の献立画面からどうぞ。夕食を決めた人だけが、締め切り前に中身を見たり直したりできます。</p>
+          <Link href={back} className="btn primary">クイズに答える</Link>
         </section>
       </main>
     );
