@@ -11,6 +11,9 @@ import IngredientPicker from "@/components/IngredientPicker";
 import GenerateIngredientsButton from "@/components/GenerateIngredientsButton";
 import { deleteMealAction, saveMealAction } from "../actions";
 
+// AIの呼び出しを含むので長めに待つ
+export const maxDuration = 60;
+
 export default async function MealPage({ searchParams }: { searchParams: Promise<{ date?: string; slot?: string }> }) {
   const me = await requireMember();
   const sp = await searchParams;

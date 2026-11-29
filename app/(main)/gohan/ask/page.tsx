@@ -6,6 +6,9 @@ import { jstDate } from "@/lib/time";
 import GohanTabs from "@/components/GohanTabs";
 import MenuChat from "@/components/MenuChat";
 
+// AIの呼び出しを含むので長めに待つ
+export const maxDuration = 60;
+
 export default async function AskPage() {
   await requireMember();
   const [remaining, wanted, open] = await Promise.all([

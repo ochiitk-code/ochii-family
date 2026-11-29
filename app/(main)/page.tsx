@@ -26,6 +26,9 @@ function who(item: ScheduleItem, mm: Map<number, Member>) {
   return item.memberIds.map((id) => mm.get(id)?.name).join("・");
 }
 
+// AIの呼び出しを含むので長めに待つ
+export const maxDuration = 60;
+
 export default async function HomePage() {
   const me = await requireMember();
   const today = jstDate();

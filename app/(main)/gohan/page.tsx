@@ -9,6 +9,9 @@ import { addDays, isValidDate, jstDate, mondayOf, weekdayLabel, weekdayOf } from
 import GohanTabs from "@/components/GohanTabs";
 import { ChevronLeft, ChevronRight, SparkIcon } from "@/components/Icons";
 
+// AIの呼び出しを含むので長めに待つ
+export const maxDuration = 60;
+
 export default async function GohanPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const me = await requireMember();
   const { date } = await searchParams;
