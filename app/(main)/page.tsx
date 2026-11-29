@@ -86,7 +86,7 @@ export default async function HomePage() {
           <Link href="/todo" className="small">すべて見る</Link>
         </div>
         {myTodos.length === 0 && <span className="small muted" style={{ padding: "8px 0" }}>ToDoはありません</span>}
-        {myTodos.map((t) => <TodoRow key={t.id} t={t} members={mm} />)}
+        {myTodos.map((t) => <TodoRow key={t.id} t={t} members={mm} back="home" />)}
       </section>
 
       <Link href="/shopping" className="card row between" style={{ flexDirection: "row", color: "var(--ink)" }}>

@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { jstDate } from "@/lib/time";
 import TodoRow from "@/components/TodoRow";
 import SubmitButton from "@/components/SubmitButton";
-import { createTodo, deleteTodo } from "./actions";
+import { createTodo } from "./actions";
 
 export default async function TodoPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
@@ -37,6 +37,7 @@ export default async function TodoPage({ searchParams }: { searchParams: Promise
               <strong style={{ color: "var(--accent)", fontSize: 16 }}>+{dueTodayPts}pt</strong>
             </section>
           )}
+          <span className="tiny muted" style={{ padding: "0 4px" }}>ToDoの文字をタップすると修正・削除できます</span>
           <section className="card tight">
             {mine.length === 0 && <p className="muted small" style={{ padding: "12px 0" }}>ToDoはありません</p>}
             {mine.map((t) => <TodoRow key={t.id} t={t} members={mm} />)}
@@ -59,16 +60,7 @@ export default async function TodoPage({ searchParams }: { searchParams: Promise
           </section>
           <section className="card tight">
             {todos.length === 0 && <p className="muted small" style={{ padding: "12px 0" }}>ToDoはありません</p>}
-            {todos.map((t) => (
-              <div key={t.id} className="row" style={{ gap: 4 }}>
-                <div className="grow"><TodoRow t={t} members={mm} showAssignee /></div>
-                {(t.created_by === me.id || me.role === "admin") && (
-                  <form action={deleteTodo.bind(null, t.id)}>
-                    <button className="link-btn" style={{ color: "var(--muted)" }} aria-label={`「${t.title}」を削除`}>削除</button>
-                  </form>
-                )}
-              </div>
-            ))}
+            {todos.map((t) => <TodoRow key={t.id} t={t} members={mm} showAssignee back="family" />)}
           </section>
         </>
       )}
