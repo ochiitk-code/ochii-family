@@ -62,3 +62,14 @@ describe("ごはんの通知", () => {
     expect(lose.body).toContain("正解者なし");
   });
 });
+
+import { toBlocks } from "@/lib/weather";
+describe("天気の6時間ごとまとめ", () => {
+  it("6時間ごとに一番悪い天気を代表にする", () => {
+    const codes = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 2, 2, 61, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0];
+    const rain = Array.from({ length: 24 }, (_, i) => (i === 12 ? 70 : 10));
+    const b = toBlocks(codes, rain);
+    expect(b.map((x) => x.icon)).toEqual(["☀️", "☁️", "☔", "☀️"]);
+    expect(b[2].rainChance).toBe(70);
+  });
+});

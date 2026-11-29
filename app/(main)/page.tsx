@@ -42,13 +42,27 @@ export default async function HomePage() {
       <header className="row between" style={{ alignItems: "flex-end", padding: "0 4px" }}>
         <div className="stack" style={{ gap: 2 }}>
           <span className="small muted">{formatMD(today).replace("/", "月").replace("（", "日（")}</span>
-          <h1 className="title-xl">{greeting()}、{me.name}</h1>
+          <h1 className="title" style={{ fontSize: 18 }}>{greeting()}、{me.name}</h1>
         </div>
-        <div className="row small muted" style={{ gap: 2 }}>
-          {weather && <span>小金井 {weather.label} {weather.max}℃／{weather.min}℃</span>}
-          <Link href="/settings" aria-label="設定" className="row" style={{ width: 44, height: 44, justifyContent: "center", color: "var(--muted)" }}><GearIcon /></Link>
-        </div>
+        <Link href="/settings" aria-label="設定" className="row" style={{ width: 44, height: 44, justifyContent: "center", color: "var(--muted)" }}><GearIcon /></Link>
       </header>
+
+      {weather && weather.blocks.length > 0 && (
+        <section className="row between" aria-label="小金井の今日の天気" style={{ padding: "8px 12px", background: "#fff", border: "1px solid var(--line)", borderRadius: 14 }}>
+          <div className="stack" style={{ gap: 0 }}>
+            <span className="tiny muted">小金井</span>
+            <span className="small" style={{ whiteSpace: "nowrap" }}><span style={{ color: "#B91C1C" }}>{weather.max}℃</span>／<span style={{ color: "#1D4ED8" }}>{weather.min}℃</span></span>
+          </div>
+          {weather.blocks.map((b) => (
+            <div key={b.from} className="stack" style={{ gap: 0, alignItems: "center", minWidth: 44 }} title={b.label}>
+              <span aria-hidden style={{ fontSize: 22, lineHeight: "28px" }}>{b.icon}</span>
+              <span className="sr-only">{b.from}時から{b.to}時 {b.label}</span>
+              <span className="tiny muted" aria-hidden>{b.from}-{b.to}時</span>
+              {b.rainChance != null && b.rainChance >= 30 && <span className="tiny" style={{ color: "#1D4ED8" }} aria-hidden>{b.rainChance}%</span>}
+            </div>
+          ))}
+        </section>
+      )}
 
       {quote && (
         <section className="card accent">

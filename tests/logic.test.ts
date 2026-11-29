@@ -121,7 +121,7 @@ describe("通知の文面", () => {
   it("朝のLINE通知に必要な項目が入る", () => {
     const text = buildMorningMessage({
       date: "2026-12-01",
-      weather: { label: "晴れ", max: 13, min: 4, rainChance: 10 },
+      weather: { label: "晴れ", max: 13, min: 4, rainChance: 10, blocks: [] },
       members,
       schedule,
       todos,
