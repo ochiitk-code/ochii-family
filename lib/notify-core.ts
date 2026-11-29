@@ -33,7 +33,7 @@ export function buildMorningMessage(x: MorningInput): string {
     const w = x.weather;
     if (w.blocks?.length) {
       lines.push(`🌤 小金井 ${w.max}℃／${w.min}℃${rain}`);
-      lines.push(w.blocks.map((b) => `${b.from}-${b.to}時${b.icon}${b.rainChance != null && b.rainChance >= 30 ? `${b.rainChance}%` : ""}`).join(" "));
+      lines.push(w.blocks.map((b) => `${b.from}-${b.to}時${b.icon}`).join(" "));
     } else {
       lines.push(`🌤 小金井 ${w.label} ${w.max}℃／${w.min}℃${rain}`);
     }

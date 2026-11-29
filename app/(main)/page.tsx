@@ -58,7 +58,6 @@ export default async function HomePage() {
               <span aria-hidden style={{ fontSize: 22, lineHeight: "28px" }}>{b.icon}</span>
               <span className="sr-only">{b.from}時から{b.to}時 {b.label}</span>
               <span className="tiny muted" aria-hidden>{b.from}-{b.to}時</span>
-              {b.rainChance != null && b.rainChance >= 30 && <span className="tiny" style={{ color: "#1D4ED8" }} aria-hidden>{b.rainChance}%</span>}
             </div>
           ))}
         </section>
