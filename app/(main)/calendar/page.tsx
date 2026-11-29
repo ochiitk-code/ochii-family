@@ -42,7 +42,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const members = await getMembers();
   const mm = memberMap(members);
 
-  const from = view === "week" ? mondayOf(base) : mondayOf(firstOfMonth(base));
+  // 週表示は「表示する日から7日間」（ふだんは今日から1週間）
+  const from = view === "week" ? base : mondayOf(firstOfMonth(base));
   const to = view === "week" ? addDays(from, 6) : addDays(mondayOf(addDays(firstOfMonth(addDays(firstOfMonth(base), 32)), -1)), 6);
   const [items, lastSync] = await Promise.all([
     getSchedule(from, to).then((s) => filterByMember(s, memberId)),
@@ -66,7 +67,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <Link href={q(sp, { date: next })} aria-label="次へ" className="btn sm" style={{ padding: "0 8px" }}><ChevronRight /></Link>
         </div>
         <div className="segment" style={{ width: 104 }}>
-          <Link href={q(sp, { view: undefined })} className={view === "week" ? "on" : ""}>週</Link>
+          <Link href={q(sp, { view: undefined, date: undefined })} className={view === "week" ? "on" : ""}>週</Link>
           <Link href={q(sp, { view: "month" })} className={view === "month" ? "on" : ""}>月</Link>
         </div>
       </div>
