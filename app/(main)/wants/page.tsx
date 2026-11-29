@@ -5,6 +5,7 @@ import { getMembers, memberMap } from "@/lib/members";
 import { getSettings } from "@/lib/settings";
 import { formatMD, jstDate } from "@/lib/time";
 import SubmitButton from "@/components/SubmitButton";
+import GohanTabs from "@/components/GohanTabs";
 import { addWant, deleteWant, markEaten, toggleLike } from "./actions";
 
 type Food = { id: string; name: string; kind: string; memo: string | null; url: string | null; created_by: number; status: string; eaten_at: string | null; created_at: string };
@@ -34,7 +35,7 @@ export default async function WantsPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="page">
-      <div className="page-head"><h1 className="title">食べたいもの</h1></div>
+      <GohanTabs active="wants" />
       <nav className="chips" aria-label="種類で絞り込み">
         <Link href="/wants" className={!kind ? "chip on" : "chip"}>ぜんぶ</Link>
         {Object.entries(KIND).map(([k, v]) => (

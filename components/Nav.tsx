@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, CartIcon, HeartIcon, HomeIcon, TodoIcon } from "./Icons";
+import { BowlIcon, CalendarIcon, CartIcon, HomeIcon, TodoIcon } from "./Icons";
 
-const items = [
+const items: { href: string; label: string; Icon: (p: { size?: number }) => React.ReactElement; also?: string }[] = [
   { href: "/", label: "ホーム", Icon: HomeIcon },
   { href: "/calendar", label: "カレンダー", Icon: CalendarIcon },
   { href: "/todo", label: "ToDo", Icon: TodoIcon },
   { href: "/shopping", label: "買い物", Icon: CartIcon },
-  { href: "/wants", label: "食べたい", Icon: HeartIcon },
+  { href: "/gohan", label: "ごはん", Icon: BowlIcon, also: "/wants" },
 ];
 
 export default function Nav() {
@@ -17,8 +17,8 @@ export default function Nav() {
   return (
     <nav className="nav" aria-label="メインメニュー">
       <div className="nav-inner">
-        {items.map(({ href, label, Icon }) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href);
+        {items.map(({ href, label, Icon, also }) => {
+          const on = href === "/" ? path === "/" : path.startsWith(href) || (!!also && path.startsWith(also));
           return (
             <Link key={href} href={href} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
               <Icon />

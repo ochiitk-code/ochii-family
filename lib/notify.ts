@@ -11,6 +11,7 @@ import { pushToGroup } from "./line";
 import { pushToMember } from "./push";
 import { buildEveningPush, buildMorningMessage } from "./notify-core";
 import { addDays, jstDate } from "./time";
+import { getQuiz, listMeals, settleQuiz, settleWantedFoods } from "./meals";
 import type { Todo } from "./types";
 
 async function openTodos(): Promise<Todo[]> {
@@ -18,7 +19,7 @@ async function openTodos(): Promise<Todo[]> {
 }
 
 export async function composeMorning(date = jstDate()) {
-  const [members, schedule, todos, shop, week, quote, weather] = await Promise.all([
+  const [members, schedule, todos, shop, week, quote, weather, meals, quiz] = await Promise.all([
     getMembers(),
     getSchedule(date, date),
     openTodos(),
@@ -26,7 +27,13 @@ export async function composeMorning(date = jstDate()) {
     getRanking("week", date),
     getQuoteForDate(date),
     getTodayWeather(),
+    listMeals(date, date),
+    getQuiz(date),
   ]);
+  const title = (slot: string) => {
+    const m = meals.find((x) => x.slot === slot);
+    return m ? m.title + (m.sides ? `・${m.sides}` : "") : undefined;
+  };
   return buildMorningMessage({
     date,
     weather,
@@ -37,6 +44,12 @@ export async function composeMorning(date = jstDate()) {
     weekTop: week[0] ?? null,
     quote: quote ? { body: quote.body, source: quote.source } : null,
     appUrl: env.appUrl(),
+    meals: {
+      breakfast: title("breakfast"),
+      lunch: title("lunch"),
+      dinner: title("dinner"),
+      dinnerQuiz: quiz && !quiz.settled ? quiz.choices : undefined,
+    },
   });
 }
 
@@ -76,12 +89,32 @@ export async function sendMorning({ force = false, kind = "morning" as "morning"
 export async function sendEvening() {
   const today = jstDate();
   const tomorrow = addDays(today, 1);
-  const [members, schedule, todos, todayRank] = await Promise.all([getMembers(), getSchedule(tomorrow, tomorrow), openTodos(), getRanking("today", today)]);
+  // 先に答え合わせとリクエスト達成のポイントを付ける（MVPに反映させるため）
+  let quizResult: Awaited<ReturnType<typeof settleQuiz>> = null;
+  try {
+    quizResult = await settleQuiz(today);
+    await settleWantedFoods(today);
+  } catch (e) {
+    console.error("settle failed", e);
+  }
+  const [members, schedule, todos, todayRank, tomorrowMeals, s] = await Promise.all([
+    getMembers(),
+    getSchedule(tomorrow, tomorrow),
+    openTodos(),
+    getRanking("today", today),
+    listMeals(tomorrow, tomorrow),
+    getSettings(),
+  ]);
+  const tomorrowDinner = tomorrowMeals.find((m) => m.slot === "dinner")?.title ?? null;
+  const winnerNames = (quizResult?.winners ?? []).map((id) => members.find((m) => m.id === id)?.name ?? "");
   const mvp = todayRank[0] && todayRank[0].points > 0 ? { name: members.find((m) => m.id === todayRank[0].memberId)!.name, points: todayRank[0].points } : null;
   const report: string[] = [];
   for (const m of members) {
     if (!m.notify_evening) continue;
-    const payload = buildEveningPush({ tomorrow, member: m, memberCount: members.length, schedule, openTodos: todos, todayMvp: mvp });
+    const payload = buildEveningPush({ tomorrow, member: m, memberCount: members.length, schedule, openTodos: todos, todayMvp: mvp,
+      quiz: quizResult ? { answer: quizResult.answer, winnerNames, points: s.points_quiz, iWon: quizResult.winners.includes(m.id) } : null,
+      tomorrowDinner,
+    });
     const n = await pushToMember(m.id, payload);
     report.push(`${m.name}: ${n}台`);
   }

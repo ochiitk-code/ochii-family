@@ -9,6 +9,10 @@ import { getQuoteForDate, QUOTE_KIND_LABEL } from "@/lib/quotes";
 import { getTodayWeather } from "@/lib/weather";
 import { formatMD, jstDate } from "@/lib/time";
 import TodoRow from "@/components/TodoRow";
+import DinnerQuiz from "@/components/DinnerQuiz";
+import { getQuiz, listMeals } from "@/lib/meals";
+import { getSettings } from "@/lib/settings";
+import { isDinnerHidden, isQuizOpen, SLOT_LABEL, SLOTS } from "@/lib/meal-core";
 import { GearIcon } from "@/components/Icons";
 import type { Member, ScheduleItem } from "@/lib/types";
 
@@ -25,7 +29,7 @@ function who(item: ScheduleItem, mm: Map<number, Member>) {
 export default async function HomePage() {
   const me = await requireMember();
   const today = jstDate();
-  const [members, schedule, todos, ranking, quote, weather, shopCount] = await Promise.all([
+  const [members, schedule, todos, ranking, quote, weather, shopCount, meals, quiz, settings] = await Promise.all([
     getMembers(),
     getSchedule(today, today),
     listTodos({ assigneeId: me.id }),
@@ -33,7 +37,13 @@ export default async function HomePage() {
     getQuoteForDate(today),
     getTodayWeather(),
     db().from("shopping_items").select("id", { count: "exact", head: true }).eq("status", "open"),
+    listMeals(today, today),
+    getQuiz(today),
+    getSettings(),
   ]);
+  const knowers = quiz?.knower_ids ?? [];
+  const quizOpen = !!quiz && !quiz.settled && isQuizOpen(today);
+  const canAnswer = quizOpen && !knowers.includes(me.id);
   const mm = memberMap(members);
   const myTodos = todos.filter((t) => t.status === "open" || (t.completed_at && jstDate(new Date(t.completed_at)) === today)).slice(0, 5);
 
@@ -57,6 +67,41 @@ export default async function HomePage() {
           <span className="small" style={{ opacity: 0.85 }}>{quote.source ?? QUOTE_KIND_LABEL[quote.kind]}</span>
         </section>
       )}
+
+      <section className="card">
+        <div className="row between">
+          <h2 className="h2">今日のごはん</h2>
+          <Link href="/gohan" className="small">献立を見る</Link>
+        </div>
+        <div className="stack" style={{ gap: 4, fontSize: 14 }}>
+          {SLOTS.map((slot) => {
+            const m = meals.find((x) => x.slot === slot);
+            const hidden = m && isDinnerHidden(m, me.id, knowers);
+            return (
+              <div key={slot} className="row" style={{ gap: 8 }}>
+                <span className="muted" style={{ width: 18 }}>{SLOT_LABEL[slot]}</span>
+                {!m ? (
+                  <Link href={`/gohan/meal?date=${today}&slot=${slot}`} className="small muted">未定（登録する）</Link>
+                ) : hidden ? (
+                  <span className="small" style={{ color: "#92400E", fontWeight: 700 }}>？？？（18:00に公開）</span>
+                ) : (
+                  <span style={{ fontWeight: slot === "dinner" ? 700 : 400 }}>{m.title}{m.sides && <span className="muted small">・{m.sides}</span>}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {canAnswer && quiz && (
+          <DinnerQuiz
+            date={today}
+            choices={quiz.choices}
+            myChoice={quiz.answers.find((a) => a.member_id === me.id)?.choice ?? null}
+            answeredNames={quiz.answers.map((a) => mm.get(a.member_id)?.name ?? "").filter(Boolean)}
+            points={settings.points_quiz}
+          />
+        )}
+        {quizOpen && !canAnswer && <span className="tiny muted">夕食当てクイズ開催中（あなたは答えを知っているので出題側です）。回答：{quiz!.answers.length}人</span>}
+      </section>
 
       <section className="card">
         <div className="row between">

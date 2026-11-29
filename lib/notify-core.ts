@@ -13,6 +13,8 @@ export type MorningInput = {
   weekTop: { memberId: number; points: number } | null;
   quote: { body: string; source: string | null } | null;
   appUrl: string;
+  /** 今日のごはん。dinnerQuiz があるときは夕食名は出さない */
+  meals?: { breakfast?: string; lunch?: string; dinner?: string; dinnerQuiz?: string[] };
 };
 
 const isFamily = (it: ScheduleItem, total: number) => it.memberIds.length === 0 || it.memberIds.length === total || it.memberIds.length > 1;
@@ -60,6 +62,19 @@ export function buildMorningMessage(x: MorningInput): string {
     }
   }
 
+  if (x.meals) {
+    const g = x.meals;
+    const rows: string[] = [];
+    if (g.breakfast) rows.push(`・朝 ${g.breakfast}`);
+    if (g.lunch) rows.push(`・昼 ${g.lunch}`);
+    if (g.dinnerQuiz?.length) {
+      rows.push("・夕 ？？？ 夕食当てクイズ開催中！");
+      rows.push(`　${g.dinnerQuiz.map((c, i) => `${"ABCD"[i]}.${c}`).join("　")}`);
+      rows.push("　18:00までにアプリで予想してね");
+    } else rows.push(`・夕 ${g.dinner ?? "未定"}`);
+    lines.push("", "🍚 今日のごはん", ...rows);
+  }
+
   if (x.shopping.count > 0) {
     const who = [...new Set(x.shopping.assigneeIds)].map((id) => name.get(id)).filter(Boolean);
     lines.push("", `🛒 買い物リスト ${x.shopping.count}件${who.length ? `（担当：${who.join("・")}）` : ""}`);
@@ -84,6 +99,10 @@ export type EveningInput = {
   schedule: ScheduleItem[]; // 明日の予定（全員分）
   openTodos: Todo[]; // 未完了（全員分）
   todayMvp: { name: string; points: number } | null;
+  /** 今夜のクイズ結果 */
+  quiz?: { answer: string; winnerNames: string[]; points: number; iWon: boolean } | null;
+  /** 明日の夕食（未登録なら null） */
+  tomorrowDinner?: string | null;
 };
 
 /** 夜のプッシュ通知（メンバーごと。その人に関係する分だけ） */
@@ -92,8 +111,16 @@ export function buildEveningPush(x: EveningInput): { title: string; body: string
   const items = mine.filter((it) => it.items).length;
   const todos = x.openTodos.filter((t) => t.assignee_id === x.member.id && (!t.due_date || t.due_date <= x.tomorrow)).length;
   const parts: string[] = [];
+  if (x.quiz) {
+    parts.push(
+      x.quiz.iWon
+        ? `🎉 クイズ正解！今夜は「${x.quiz.answer}」でした（+${x.quiz.points}pt）。`
+        : `今夜の夕食は「${x.quiz.answer}」でした。${x.quiz.winnerNames.length ? `正解：${x.quiz.winnerNames.join("・")}。` : "正解者なし。"}`,
+    );
+  }
   parts.push(mine.length ? `明日${formatMD(x.tomorrow)}は予定${mine.length}件${items ? `・持ち物${items}件` : ""}。` : `明日${formatMD(x.tomorrow)}の予定はありません。`);
   if (todos) parts.push(`未完了のToDoが${todos}件あります。`);
+  if (x.tomorrowDinner === null) parts.push("明日の夕食はまだ未定です。");
   if (x.todayMvp && x.todayMvp.points > 0) parts.push(`今日のMVPは${x.todayMvp.name}（+${x.todayMvp.points}pt）`);
   return { title: "🌙 明日の準備", body: parts.join(""), url: `/calendar?date=${x.tomorrow}` };
 }

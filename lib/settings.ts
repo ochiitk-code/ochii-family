@@ -9,6 +9,9 @@ export type FamilySettings = {
   points_shopping: number;
   points_wanted: number;
   points_quote: number;
+  points_quiz: number;
+  points_meal: number;
+  ai_daily_limit: number;
 };
 
 export async function getSettings(): Promise<FamilySettings> {

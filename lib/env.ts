@@ -20,5 +20,7 @@ export const env = {
   tokenEncryptionKey: () => required("TOKEN_ENCRYPTION_KEY"),
   vapidPublicKey: () => process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: () => process.env.VAPID_PRIVATE_KEY ?? "",
+  geminiApiKey: () => process.env.GEMINI_API_KEY ?? "",
+  geminiModel: () => process.env.GEMINI_MODEL || "gemini-3.8-flash",
   vapidSubject: () => process.env.VAPID_SUBJECT ?? "mailto:admin@example.com",
 };
