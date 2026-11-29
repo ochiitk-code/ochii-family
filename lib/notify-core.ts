@@ -30,7 +30,13 @@ export function buildMorningMessage(x: MorningInput): string {
   lines.push(`☀️ おはよう！${formatMD(x.date)}の落井家`);
   if (x.weather) {
     const rain = x.weather.rainChance != null ? `（降水確率${x.weather.rainChance}%）` : "";
-    lines.push(`🌤 小金井 ${x.weather.label} ${x.weather.max}℃／${x.weather.min}℃${rain}`);
+    const w = x.weather;
+    if (w.blocks?.length) {
+      lines.push(`🌤 小金井 ${w.max}℃／${w.min}℃${rain}`);
+      lines.push(w.blocks.map((b) => `${b.from}-${b.to}時${b.icon}${b.rainChance != null && b.rainChance >= 30 ? `${b.rainChance}%` : ""}`).join(" "));
+    } else {
+      lines.push(`🌤 小金井 ${w.label} ${w.max}℃／${w.min}℃${rain}`);
+    }
   }
 
   // 予定：家族の予定 → メンバーごと

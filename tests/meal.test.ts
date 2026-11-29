@@ -73,3 +73,13 @@ describe("天気の6時間ごとまとめ", () => {
     expect(b[2].rainChance).toBe(70);
   });
 });
+
+describe("朝のLINEの天気", () => {
+  it("6時間ごとのマークを並べる", () => {
+    const codes = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 2, 2, 61, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0];
+    const rain = Array.from({ length: 24 }, (_, i) => (i === 12 ? 70 : 10));
+    const t = buildMorningMessage({ date: "2026-12-01", weather: { label: "雨", max: 13, min: 4, rainChance: 70, blocks: toBlocks(codes, rain) }, members, schedule: [], todos: [], shopping: { count: 0, assigneeIds: [] }, weekTop: null, quote: null, appUrl: "https://x" });
+    expect(t).toContain("🌤 小金井 13℃／4℃（降水確率70%）");
+    expect(t).toContain("0-6時☀️ 6-12時☁️ 12-18時☔70% 18-24時☀️");
+  });
+});
