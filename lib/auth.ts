@@ -4,6 +4,9 @@ import { headers } from "next/headers";
 import { db, must } from "./db";
 import { env } from "./env";
 import { getSettings, updateSettings } from "./settings";
+import { normalizePassphrase } from "./auth-core";
+
+export { normalizePassphrase };
 
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
@@ -28,16 +31,20 @@ export async function recordAttempt(ip: string, success: boolean) {
 }
 
 /** 合言葉を照合。DBに未設定なら環境変数 INITIAL_PASSPHRASE と照合し、一致したらハッシュをDBに保存する */
-export async function verifyPassphrase(input: string): Promise<boolean> {
+export async function verifyPassphrase(raw: string): Promise<boolean> {
+  const input = normalizePassphrase(raw);
   const s = await getSettings();
   if (s.passphrase_hash) return bcrypt.compare(input, s.passphrase_hash);
   const initial = env.initialPassphrase();
-  if (!initial || input !== initial) return false;
+  if (!initial || input !== normalizePassphrase(initial)) return false;
   await updateSettings({ passphrase_hash: await bcrypt.hash(input, 10) });
   return true;
 }
 
-export async function changePassphrase(next: string) {
-  if (next.length < 6) throw new Error("合言葉は6文字以上にしてください");
+export async function changePassphrase(raw: string) {
+  const next = normalizePassphrase(raw);
+  if ([...next].length < 6) throw new Error("合言葉は6文字以上にしてください");
+  // bcryptは72バイトまでしか見ないため（かな1文字＝3バイト）
+  if (Buffer.byteLength(next, "utf8") > 72) throw new Error("合言葉が長すぎます（かななら24文字まで）");
   await updateSettings({ passphrase_hash: await bcrypt.hash(next, 10) });
 }

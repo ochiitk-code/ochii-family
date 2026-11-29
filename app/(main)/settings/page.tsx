@@ -12,6 +12,7 @@ import Avatar from "@/components/Avatar";
 import PushSetup from "@/components/PushSetup";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
+import SecretInput from "@/components/SecretInput";
 import { logout } from "@/app/login/actions";
 import {
   addFamilyQuote, deleteFamilyQuote, disconnectGoogle, saveCalendars, sendTestMorning, setEveningNotify, updatePassphrase, updatePointSettings,
@@ -190,12 +191,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <h2 className="h2">家族の合言葉を変更（管理者）</h2>
             <ActionForm action={updatePassphrase}>
               <div className="field">
-                <label className="label" htmlFor="pp1">新しい合言葉（6文字以上）</label>
-                <input id="pp1" name="next" type="password" className="input" minLength={6} required autoComplete="new-password" />
+                <label className="label" htmlFor="pp1">新しい合言葉（6文字以上・ひらがな等も可）</label>
+                <SecretInput id="pp1" name="next" minLength={6} required />
               </div>
               <div className="field">
                 <label className="label" htmlFor="pp2">確認用</label>
-                <input id="pp2" name="confirm" type="password" className="input" minLength={6} required autoComplete="new-password" />
+                <SecretInput id="pp2" name="confirm" minLength={6} required />
               </div>
               <SubmitButton className="btn sm" pendingText="変更中…">変更する</SubmitButton>
             </ActionForm>

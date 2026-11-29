@@ -73,7 +73,7 @@ export async function updatePassphrase(_prev: FormState, form: FormData): Promis
   await requireAdmin();
   const a = String(form.get("next") ?? "");
   const b = String(form.get("confirm") ?? "");
-  if (a !== b) return { error: "確認用と一致しません" };
+  if (a.normalize("NFKC").trim() !== b.normalize("NFKC").trim()) return { error: "確認用と一致しません" };
   try {
     await changePassphrase(a);
     return { message: "合言葉を変更しました。家族に新しい合言葉を伝えてください" };

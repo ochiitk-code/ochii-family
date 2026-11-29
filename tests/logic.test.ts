@@ -149,3 +149,11 @@ describe("通知の文面", () => {
     expect(sho.body).toBe("明日12/1（火）は予定2件・持ち物1件。");
   });
 });
+
+describe("合言葉の正規化", async () => {
+  const { normalizePassphrase } = await import("@/lib/auth-core");
+  it("全角英数字・前後の空白をそろえ、かなはそのまま", () => {
+    expect(normalizePassphrase("ＡＢＣ１２３ ")).toBe("ABC123");
+    expect(normalizePassphrase("おちいけ")).toBe("おちいけ");
+  });
+});

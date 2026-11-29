@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { login, type LoginState } from "./actions";
 import type { Member } from "@/lib/types";
+import SecretInput from "@/components/SecretInput";
 
 export default function LoginForm({ members }: { members: Member[] }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
@@ -10,7 +11,8 @@ export default function LoginForm({ members }: { members: Member[] }) {
     <form action={action} className="stack" style={{ gap: 20 }}>
       <div className="stack" style={{ gap: 6 }}>
         <label htmlFor="passphrase" className="label">家族の合言葉</label>
-        <input id="passphrase" name="passphrase" type="password" required autoComplete="current-password" className="input" />
+        <SecretInput id="passphrase" name="passphrase" required />
+        <span className="tiny muted">ひらがな・カタカナ・漢字も使えます</span>
       </div>
       <fieldset className="stack" style={{ gap: 8, border: 0, padding: 0, margin: 0 }}>
         <legend className="label" style={{ marginBottom: 8 }}>あなたはだれ？</legend>
