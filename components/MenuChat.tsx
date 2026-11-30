@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { askAction, decideProposalAction } from "@/app/(main)/gohan/actions";
 import { recipeLinks, type Proposal, type Slot } from "@/lib/meal-core";
 import IngredientPicker from "./IngredientPicker";
@@ -64,13 +64,47 @@ function ProposalCard({ p, idx, open, onOpen, today, wantedNames, openNames }: {
   );
 }
 
-export default function MenuChat({ today, initialRemaining, wantedNames, openNames, configured }: { today: string; initialRemaining: number; wantedNames: Record<string, string>; openNames: string[]; configured: boolean }) {
+/** 相談の内容はこの端末に当日分だけ残す（レシピサイトから戻っても消えないように） */
+type Saved = { date: string; msgs: Msg[]; openKey: string };
+const storageKey = (memberId: number) => `ochii-menu-chat-${memberId}`;
+function loadSaved(memberId: number, today: string): Saved | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey(memberId));
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Saved;
+    return v.date === today && Array.isArray(v.msgs) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function MenuChat({ memberId, today, initialRemaining, wantedNames, openNames, configured }: { memberId: number; today: string; initialRemaining: number; wantedNames: Record<string, string>; openNames: string[]; configured: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [restored, setRestored] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);
   const [openKey, setOpenKey] = useState<string>("0-0");
   const [pending, start] = useTransition();
+
+  useEffect(() => {
+    const saved = loadSaved(memberId, today);
+    if (saved) {
+      setMsgs(saved.msgs);
+      setOpenKey(saved.openKey);
+    }
+    setRestored(true);
+  }, [memberId, today]);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      if (msgs.length) window.localStorage.setItem(storageKey(memberId), JSON.stringify({ date: today, msgs, openKey } satisfies Saved));
+      else window.localStorage.removeItem(storageKey(memberId));
+    } catch {
+      /* 保存できなくても相談はできる */
+    }
+  }, [msgs, openKey, restored, memberId, today]);
 
   function send(q: string) {
     const question = q.trim();
@@ -137,7 +171,14 @@ export default function MenuChat({ today, initialRemaining, wantedNames, openNam
           <input id="ask" className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="例：明日のお弁当のおかず" maxLength={500} disabled={!configured} />
           <button className="btn primary" disabled={!configured || pending || !text.trim()}>送る</button>
         </div>
-        <span className="tiny muted" style={{ textAlign: "right" }}>今日のAI相談：家族であと{remaining}回</span>
+        <div className="row between">
+          {msgs.length > 0 ? (
+            <button type="button" className="tiny" style={{ border: 0, background: "none", color: "var(--muted)", textDecoration: "underline", padding: 0, cursor: "pointer" }} onClick={() => { setMsgs([]); setError(null); setOpenKey("0-0"); }} disabled={pending}>
+              新しく相談する
+            </button>
+          ) : <span />}
+          <span className="tiny muted">今日のAI相談：家族であと{remaining}回</span>
+        </div>
       </form>
     </div>
   );
