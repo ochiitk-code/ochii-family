@@ -83,3 +83,12 @@ describe("朝のLINEの天気", () => {
     expect(t).toContain("0-6時☀️ 6-12時☁️ 12-18時☔ 18-24時☀️");
   });
 });
+
+import { recipeLinks } from "@/lib/meal-core";
+describe("レシピリンク", () => {
+  it("料理名で各サイトの検索ページを作る", () => {
+    const l = recipeLinks("豚の生姜焼き");
+    expect(l.map((x) => x.site)).toEqual(["クックパッド", "クラシル", "デリッシュキッチン"]);
+    expect(l[1].url).toBe("https://www.kurashiru.com/search?query=%E8%B1%9A%E3%81%AE%E7%94%9F%E5%A7%9C%E7%84%BC%E3%81%8D");
+  });
+});

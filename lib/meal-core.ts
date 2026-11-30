@@ -112,3 +112,13 @@ export function ingredientsToAdd(selected: Ingredient[], openItemNames: string[]
   }
   return out;
 }
+
+/** レシピサイトの検索ページ（料理名で検索）。AIにURLを作らせると存在しないページになりやすいので、検索リンクにする */
+export function recipeLinks(title: string): { site: string; url: string }[] {
+  const q = encodeURIComponent(title.normalize("NFKC").trim());
+  return [
+    { site: "クックパッド", url: `https://cookpad.com/jp/search/${q}` },
+    { site: "クラシル", url: `https://www.kurashiru.com/search?query=${q}` },
+    { site: "デリッシュキッチン", url: `https://delishkitchen.tv/search?q=${q}` },
+  ];
+}

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { askAction, decideProposalAction } from "@/app/(main)/gohan/actions";
-import type { Proposal, Slot } from "@/lib/meal-core";
+import { recipeLinks, type Proposal, type Slot } from "@/lib/meal-core";
 import IngredientPicker from "./IngredientPicker";
 
 type Msg = { role: "user" | "model"; text: string; proposals?: Proposal[] };
@@ -26,6 +26,12 @@ function ProposalCard({ p, idx, open, onOpen, today, wantedNames, openNames }: {
       {open && (
         <>
           {p.sides && <span className="small muted">副菜など：{p.sides}</span>}
+          <div className="row wrap" style={{ gap: 6, alignItems: "center" }}>
+            <span className="small muted">レシピを探す：</span>
+            {recipeLinks(p.title).map((l) => (
+              <a key={l.site} href={l.url} target="_blank" rel="noopener noreferrer" className="chip">{l.site}</a>
+            ))}
+          </div>
           {p.ingredients.length > 0 && <IngredientPicker title={p.title} ingredients={p.ingredients} openNames={openNames} />}
           <div className="row wrap" style={{ gap: 8, alignItems: "flex-end" }}>
             <div className="field" style={{ flex: "1 1 140px" }}>
