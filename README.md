@@ -69,6 +69,7 @@ AIに送るのは、料理名・食べたいもの・買い物リストの品名
    - `supabase/migrations/0002_quotes.sql`（今日の一言 366件）
    - `supabase/migrations/0003_phase2.sql`（献立・夕食当てクイズ）
    - `supabase/migrations/0004_anime_quotes.sql`（今日の一言：アニメの名言30件）
+   - `supabase/migrations/0005_more_quotes.sql`（今日の一言：アニメの名言50件・歴史上の人物の名言50件）
 3. Project Settings > API の `Project URL` と `service_role` キーを控える
 
 ### 2. LINE（朝の通知ボット）
