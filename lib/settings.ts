@@ -12,6 +12,7 @@ export type FamilySettings = {
   points_quiz: number;
   points_meal: number;
   ai_daily_limit: number;
+  gacha_daily_limit: number;
 };
 
 export async function getSettings(): Promise<FamilySettings> {
