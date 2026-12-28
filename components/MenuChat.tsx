@@ -2,15 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { askAction, decideProposalAction } from "@/app/(main)/gohan/actions";
-import { recipeLinks, type Proposal, type Slot } from "@/lib/meal-core";
+import { recipeLinks, type Proposal } from "@/lib/meal-core";
 import IngredientPicker from "./IngredientPicker";
 
 type Msg = { role: "user" | "model"; text: string; proposals?: Proposal[] };
-const SLOT_OPTIONS: [Slot, string][] = [["breakfast", "朝"], ["lunch", "昼"], ["dinner", "夕"]];
 
-function ProposalCard({ p, idx, open, onOpen, today, wantedNames, openNames }: { p: Proposal; idx: number; open: boolean; onOpen: () => void; today: string; wantedNames: Record<string, string>; openNames: string[] }) {
-  const [date, setDate] = useState(today);
-  const [slot, setSlot] = useState<Slot>("dinner");
+function ProposalCard({ p, idx, open, onOpen, wantedNames, openNames }: { p: Proposal; idx: number; open: boolean; onOpen: () => void; wantedNames: Record<string, string>; openNames: string[] }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const num = "①②③"[idx] ?? "";
@@ -33,29 +30,18 @@ function ProposalCard({ p, idx, open, onOpen, today, wantedNames, openNames }: {
             ))}
           </div>
           {p.ingredients.length > 0 && <IngredientPicker title={p.title} ingredients={p.ingredients} openNames={openNames} />}
-          <div className="row wrap" style={{ gap: 8, alignItems: "flex-end" }}>
-            <div className="field" style={{ flex: "1 1 140px" }}>
-              <label className="label" htmlFor={`d-${idx}`}>いつ食べる？</label>
-              <input id={`d-${idx}`} type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
-            </div>
-            <div className="segment" style={{ flex: "1 1 140px" }} role="radiogroup" aria-label="朝・昼・夕">
-              {SLOT_OPTIONS.map(([v, l]) => (
-                <button key={v} type="button" role="radio" aria-checked={slot === v} className={slot === v ? "on" : ""} onClick={() => setSlot(v)}>{l}</button>
-              ))}
-            </div>
-          </div>
           <button
             type="button"
             className="btn primary"
-            disabled={pending}
+            disabled={pending || !!msg?.ok}
             onClick={() =>
               start(async () => {
-                const r = await decideProposalAction(p, date, slot);
+                const r = await decideProposalAction(p);
                 setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: r.message ?? "" });
               })
             }
           >
-            {pending ? "登録中…" : "これに決める（献立に登録）"}
+            {pending ? "…" : "これに決める"}
           </button>
           {msg && <p role={msg.ok ? "status" : "alert"} className="small" style={{ margin: 0, color: msg.ok ? "var(--accent)" : "var(--danger)" }}>{msg.text}</p>}
         </>
@@ -138,7 +124,7 @@ export default function MenuChat({ memberId, today, initialRemaining, wantedName
       {!configured && <p className="small error">AIの設定がまだです（管理者向け：GEMINI_API_KEY を設定してください）。</p>}
       {msgs.length === 0 && (
         <section className="card" style={{ gap: 8 }}>
-          <span className="small">何でも相談してください。食べたいものリストと最近の献立をふまえて、3つ提案します。</span>
+          <span className="small">何でも相談してください。食べたいものリストと最近食べた料理をふまえて、3つ提案します。</span>
           <div className="chips">
             {examples.map((e) => <button key={e} type="button" className="chip" onClick={() => send(e)} disabled={!configured || pending}>{e}</button>)}
           </div>
@@ -151,7 +137,7 @@ export default function MenuChat({ memberId, today, initialRemaining, wantedName
           <div key={i} className="stack" style={{ gap: 8 }}>
             <div style={{ alignSelf: "flex-start", maxWidth: "88%", background: "#fff", border: "1px solid var(--line)", borderRadius: "16px 16px 16px 4px", padding: "10px 14px", fontSize: 14 }}>{m.text}</div>
             {(m.proposals ?? []).map((p, j) => (
-              <ProposalCard key={j} p={p} idx={j} open={openKey === `${i}-${j}`} onOpen={() => setOpenKey(`${i}-${j}`)} today={today} wantedNames={wantedNames} openNames={openNames} />
+              <ProposalCard key={j} p={p} idx={j} open={openKey === `${i}-${j}`} onOpen={() => setOpenKey(`${i}-${j}`)} wantedNames={wantedNames} openNames={openNames} />
             ))}
           </div>
         ),

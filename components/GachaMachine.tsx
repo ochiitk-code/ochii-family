@@ -1,18 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { registerGachaAction, spinGachaAction } from "@/app/(main)/gohan/gacha/actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { decideGachaAction, spinGachaAction } from "@/app/(main)/gohan/gacha/actions";
+import { dishIngredientsAction } from "@/app/(main)/gohan/actions";
+import { recipeLinks, type Ingredient } from "@/lib/meal-core";
+import IngredientPicker from "./IngredientPicker";
 import type { GachaResult, GachaSource } from "@/lib/gacha-core";
-import type { Slot } from "@/lib/meal-core";
 import s from "./Gacha.module.css";
 
 type Phase = "idle" | "turning" | "dropped" | "open";
-type Day = { date: string; label: string; filled: Slot[] };
 
 const COLOR: Record<GachaSource, string> = { want: "#EC4899", old: "#16A34A", std: "#2563EB" };
 const TAG: Record<GachaSource, [string, string]> = { want: ["#FCE7F3", "#9D174D"], old: ["#DCFCE7", "#166534"], std: ["#DBEAFE", "#1E40AF"] };
-const SLOT_OPTIONS: [Slot, string][] = [["breakfast", "朝"], ["lunch", "昼"], ["dinner", "夕"]];
 const capBg = (c: string) => `linear-gradient(180deg, ${c} 0 50%, #FFFFFF 50% 100%)`;
 
 const DOME: [number, number, number, string][] = [
@@ -21,24 +20,14 @@ const DOME: [number, number, number, string][] = [
   [140, 66, -15, "#16A34A"], [48, 62, 35, "#2563EB"], [180, 82, 20, "#F59E0B"], [118, 30, -25, "#EC4899"],
 ];
 
-function firstFree(days: Day[]): { date: string; slot: Slot } {
-  for (const d of days) {
-    if (!d.filled.includes("dinner")) return { date: d.date, slot: "dinner" };
-    const free = SLOT_OPTIONS.find(([v]) => !d.filled.includes(v));
-    if (free) return { date: d.date, slot: free[0] };
-  }
-  return { date: days[0]?.date ?? "", slot: "dinner" };
-}
-
-export default function GachaMachine({ initialLeft, days: initialDays }: { initialLeft: number; days: Day[] }) {
+export default function GachaMachine({ initialLeft }: { initialLeft: number }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [left, setLeft] = useState(initialLeft);
   const [result, setResult] = useState<GachaResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [days, setDays] = useState(initialDays);
-  const [target, setTarget] = useState(() => firstFree(initialDays));
-  const [done, setDone] = useState<{ message: string; href?: string } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [regError, setRegError] = useState<string | null>(null);
+  const [ing, setIng] = useState<{ list: Ingredient[]; open: string[] } | null>(null);
   const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openBtn = useRef<HTMLButtonElement>(null);
@@ -46,14 +35,13 @@ export default function GachaMachine({ initialLeft, days: initialDays }: { initi
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   useEffect(() => { if (phase === "dropped") openBtn.current?.focus(); }, [phase]);
 
-  const day = useMemo(() => days.find((d) => d.date === target.date) ?? days[0], [days, target.date]);
-  const slotTaken = !!day?.filled.includes(target.slot);
 
   async function spin() {
     if (phase === "turning" || left <= 0) return;
     setError(null);
     setDone(null);
     setRegError(null);
+    setIng(null);
     setPhase("turning");
     const started = Date.now();
     const r = await spinGachaAction();
@@ -66,22 +54,27 @@ export default function GachaMachine({ initialLeft, days: initialDays }: { initi
         return;
       }
       setResult(r.result);
-      setTarget(firstFree(days));
       setPhase("dropped");
     }, wait);
   }
 
-  function register() {
-    if (!result || slotTaken) return;
+  function decide() {
+    if (!result) return;
     setRegError(null);
     start(async () => {
-      const r = await registerGachaAction(result.spinId, target.date, target.slot);
-      if (r.error) {
-        setRegError(r.error);
-        return;
-      }
-      setDays((ds) => ds.map((d) => (d.date === target.date ? { ...d, filled: [...d.filled, target.slot] } : d)));
-      setDone({ message: r.message ?? "登録しました", href: r.mealHref });
+      const r = await decideGachaAction(result.spinId);
+      if (r.error) setRegError(r.error);
+      else setDone(r.message ?? "これに決まり！");
+    });
+  }
+
+  function loadIngredients() {
+    if (!result) return;
+    setRegError(null);
+    start(async () => {
+      const r = await dishIngredientsAction(result.title);
+      if (r.error || !r.ingredients) setRegError(r.error ?? "材料を出せませんでした");
+      else setIng({ list: r.ingredients, open: r.openNames ?? [] });
     });
   }
 
@@ -132,7 +125,7 @@ export default function GachaMachine({ initialLeft, days: initialDays }: { initi
 
       <div className={s.legend}>
         <span><i style={{ background: COLOR.want }} />食べたいリスト</span>
-        <span><i style={{ background: COLOR.old }} />久しぶりの献立</span>
+        <span><i style={{ background: COLOR.old }} />久しぶりの料理</span>
         <span><i style={{ background: COLOR.std }} />定番</span>
       </div>
 
@@ -149,33 +142,27 @@ export default function GachaMachine({ initialLeft, days: initialDays }: { initi
               <div className={s.dish}>{result.title}</div>
               <span className="small muted">{result.note}</span>
 
+              <div className="row wrap" style={{ gap: 6, alignItems: "center" }}>
+                <span className="tiny muted">レシピを探す：</span>
+                {recipeLinks(result.title).map((l) => (
+                  <a key={l.site} href={l.url} target="_blank" rel="noopener noreferrer" className="chip">{l.site}</a>
+                ))}
+              </div>
+
               {done ? (
                 <div className="stack" style={{ gap: 8, paddingTop: 4 }}>
-                  <p role="status" className="small" style={{ margin: 0, color: "var(--accent)", fontWeight: 700, lineHeight: 1.6 }}>{done.message}</p>
-                  {done.href && <Link href={done.href} className="btn primary">材料を出して買い物リストへ</Link>}
-                  <button type="button" className="btn" onClick={() => setPhase("idle")}>ガチャに戻る</button>
+                  <p role="status" className="small" style={{ margin: 0, color: "var(--accent)", fontWeight: 700, lineHeight: 1.6 }}>{done}</p>
+                  {ing ? (
+                    ing.list.length ? <IngredientPicker title={result.title} ingredients={ing.list} openNames={ing.open} /> : <p className="small muted" style={{ margin: 0 }}>材料を出せませんでした。</p>
+                  ) : (
+                    <button type="button" className="btn primary" disabled={pending} onClick={loadIngredients}>{pending ? "AIが考え中…" : "材料をAIに出してもらう"}</button>
+                  )}
+                  {regError && <p role="alert" className="error small" style={{ margin: 0 }}>{regError}</p>}
+                  <button type="button" className="btn" onClick={() => setPhase("idle")} disabled={pending}>ガチャに戻る</button>
                 </div>
               ) : (
                 <div className="stack" style={{ gap: 8, paddingTop: 4 }}>
-                  <span className="label">いつ食べる？（決まっている枠は選べません）</span>
-                  <div className="chips" role="radiogroup" aria-label="日付">
-                    {days.map((d) => (
-                      <button key={d.date} type="button" role="radio" aria-checked={target.date === d.date} className={target.date === d.date ? "chip on" : "chip"} onClick={() => setTarget({ date: d.date, slot: SLOT_OPTIONS.find(([v]) => !d.filled.includes(v))?.[0] ?? target.slot })}>
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="segment" role="radiogroup" aria-label="朝・昼・夕">
-                    {SLOT_OPTIONS.map(([v, l]) => {
-                      const taken = !!day?.filled.includes(v);
-                      return (
-                        <button key={v} type="button" role="radio" aria-checked={target.slot === v} disabled={taken} className={target.slot === v && !taken ? "on" : ""} onClick={() => setTarget((t) => ({ ...t, slot: v }))} style={taken ? { textDecoration: "line-through", opacity: 0.5 } : undefined}>
-                          {l}{taken ? "（済）" : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button type="button" className="btn primary" disabled={pending || slotTaken} onClick={register}>{pending ? "登録中…" : "この献立に決める"}</button>
+                  <button type="button" className="btn primary" disabled={pending} onClick={decide}>{pending ? "…" : "これに決める"}</button>
                   {regError && <p role="alert" className="error small" style={{ margin: 0 }}>{regError}</p>}
                   <button type="button" className="btn" disabled={left <= 0 || pending} onClick={() => { setPhase("idle"); setTimeout(spin, 120); }}>
                     {left > 0 ? `もう1回まわす（あと${left}回）` : "今日はもう回せません"}

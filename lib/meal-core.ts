@@ -1,5 +1,4 @@
-// 献立・クイズの純粋ロジック（テスト対象）
-import { jstDate, jstStartOfDayIso } from "./time";
+// ごはん（AI相談・ガチャ・材料）の純粋ロジック（テスト対象）
 
 export type Slot = "breakfast" | "lunch" | "dinner";
 export const SLOTS: Slot[] = ["breakfast", "lunch", "dinner"];
@@ -15,55 +14,12 @@ export type Proposal = {
   wantedFoodId: string | null;
 };
 
-/** クイズの締め切り：その日の日本時間18:00 */
-export const QUIZ_CLOSE_HOUR = 18;
-export function quizClosesAt(date: string): Date {
-  return new Date(Date.parse(jstStartOfDayIso(date)) + QUIZ_CLOSE_HOUR * 3600000);
-}
-export function isQuizOpen(date: string, now = new Date()): boolean {
-  return now < quizClosesAt(date);
-}
-
-/**
- * 夕食を伏せて表示するか：今日以降の夕食で、その日の締め切り前、見ている人が答えを知る人（登録・修正した人）でない
- */
-export function isDinnerHidden(meal: { date: string; slot: Slot; created_by: number }, viewerId: number, knowerIds: number[] = [], now = new Date()): boolean {
-  if (meal.slot !== "dinner") return false;
-  if (meal.created_by === viewerId || knowerIds.includes(viewerId)) return false;
-  if (meal.date < jstDate(now)) return false;
-  return isQuizOpen(meal.date, now);
-}
-
 /** 料理名のゆれをそろえる（「豚の生姜焼き」と「豚の生姜焼き 」などを同じとみなす） */
 export function normalizeName(s: string): string {
   return s.normalize("NFKC").replace(/[\s　・、。（）()]/g, "").toLowerCase();
 }
 
-/** 正解＋ひっかけ3つから、重複のない4択を作ってシャッフルする */
-export function buildQuizChoices(correct: string, distractors: string[], fallback: string[], rand: () => number = Math.random) {
-  const seen = new Set([normalizeName(correct)]);
-  const picked: string[] = [];
-  for (const d of [...distractors, ...shuffle(fallback, rand)]) {
-    const n = normalizeName(d);
-    if (!d.trim() || seen.has(n)) continue;
-    seen.add(n);
-    picked.push(d.trim().slice(0, 30));
-    if (picked.length === 3) break;
-  }
-  const choices = shuffle([correct.trim().slice(0, 30), ...picked], rand);
-  return { choices, correct: choices.indexOf(correct.trim().slice(0, 30)) };
-}
-
-function shuffle<T>(arr: T[], rand: () => number): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** AIが使えないときのひっかけ候補（定番の夕食） */
+/** 定番メニュー（ガチャの「定番」） */
 export const COMMON_DINNERS = [
   "カレーライス", "ハンバーグ", "唐揚げ", "豚の生姜焼き", "麻婆豆腐", "鮭の塩焼き", "肉じゃが", "餃子", "親子丼",
   "オムライス", "焼きそば", "すき焼き", "とんかつ", "回鍋肉", "鶏の照り焼き", "ぶりの照り焼き", "シチュー",

@@ -1,33 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildQuizChoices, ingredientsToAdd, isDinnerHidden, isQuizOpen, parseProposals } from "@/lib/meal-core";
+import { ingredientsToAdd, parseProposals } from "@/lib/meal-core";
 import { buildEveningPush, buildMorningMessage } from "@/lib/notify-core";
 import type { Member } from "@/lib/types";
 
-const at = (iso: string) => new Date(iso);
 const M = (id: number, name: string): Member => ({ id, name, short_name: name[0], role: "member", color: "", color_bg: "", color_fg: "", sort: id, notify_evening: true });
 const members = [M(1, "隆之"), M(2, "麻紀"), M(3, "優")];
-
-describe("夕食当てクイズ", () => {
-  it("締め切りは日本時間18:00", () => {
-    expect(isQuizOpen("2026-12-01", at("2026-12-01T08:59:00Z"))).toBe(true); // 17:59 JST
-    expect(isQuizOpen("2026-12-01", at("2026-12-01T09:00:00Z"))).toBe(false); // 18:00 JST
-  });
-  it("登録した人・修正した人には夕食が見え、他の人には締め切りまで伏せる", () => {
-    const meal = { date: "2026-12-01", slot: "dinner" as const, created_by: 2 };
-    const now = at("2026-12-01T03:00:00Z");
-    expect(isDinnerHidden(meal, 2, [], now)).toBe(false);
-    expect(isDinnerHidden(meal, 1, [1], now)).toBe(false);
-    expect(isDinnerHidden(meal, 3, [1], now)).toBe(true);
-    expect(isDinnerHidden({ ...meal, slot: "lunch" }, 3, [], now)).toBe(false);
-    expect(isDinnerHidden(meal, 3, [], at("2026-12-01T09:30:00Z"))).toBe(false);
-  });
-  it("4択は重複なしで正解を1つ含む", () => {
-    const r = buildQuizChoices("豚の生姜焼き", ["豚の生姜焼き ", "カレー", "カレー", "餃子"], ["ハンバーグ", "唐揚げ"], () => 0.3);
-    expect(r.choices).toHaveLength(4);
-    expect(new Set(r.choices).size).toBe(4);
-    expect(r.choices[r.correct]).toBe("豚の生姜焼き");
-  });
-});
 
 describe("AI提案と材料", () => {
   it("おかしな返答は捨て、存在しない食べたいものIDは無視する", () => {
@@ -42,24 +19,15 @@ describe("AI提案と材料", () => {
   });
 });
 
-describe("ごはんの通知", () => {
+describe("通知にごはん欄・クイズは出さない", () => {
   const base = { date: "2026-12-01", weather: null, members, schedule: [], todos: [], shopping: { count: 0, assigneeIds: [] }, weekTop: null, quote: null, appUrl: "https://x" };
-  it("朝：クイズ中は夕食名を出さず選択肢を出す", () => {
-    const t = buildMorningMessage({ ...base, meals: { breakfast: "トースト", dinner: "親子丼", dinnerQuiz: ["カレー", "親子丼", "餃子", "鮭"] } });
-    expect(t).toContain("・朝 トースト");
-    expect(t).toContain("A.カレー");
-    expect(t).not.toContain("・夕 親子丼");
+  it("朝のLINEに「今日のごはん」がない", () => {
+    expect(buildMorningMessage(base)).not.toContain("今日のごはん");
   });
-  it("朝：未登録なら未定", () => {
-    expect(buildMorningMessage({ ...base, meals: {} })).toContain("・夕 未定");
-  });
-  it("夜：クイズ結果と明日の夕食未定", () => {
-    const x = { tomorrow: "2026-12-02", memberCount: 3, schedule: [], openTodos: [], todayMvp: null, tomorrowDinner: null };
-    const win = buildEveningPush({ ...x, member: members[2], quiz: { answer: "親子丼", winnerNames: ["優"], points: 5, iWon: true } });
-    expect(win.body).toContain("クイズ正解");
-    expect(win.body).toContain("明日の夕食はまだ未定");
-    const lose = buildEveningPush({ ...x, member: members[0], quiz: { answer: "親子丼", winnerNames: [], points: 5, iWon: false } });
-    expect(lose.body).toContain("正解者なし");
+  it("夜の通知にクイズ・夕食未定がない", () => {
+    const p = buildEveningPush({ tomorrow: "2026-12-02", memberCount: 3, schedule: [], openTodos: [], todayMvp: null, member: members[2] });
+    expect(p.body).not.toContain("クイズ");
+    expect(p.body).not.toContain("夕食");
   });
 });
 

@@ -7,21 +7,21 @@ export type GachaCandidate = { title: string; source: GachaSource; weight: numbe
 export const GACHA_RECENT_DAYS = 3;
 export const GACHA_OLD_DAYS = 14;
 
-export const SOURCE_LABEL: Record<GachaSource, string> = { want: "食べたいリスト", old: "久しぶりの献立", std: "定番" };
+export const SOURCE_LABEL: Record<GachaSource, string> = { want: "食べたいリスト", old: "久しぶりの料理", std: "定番" };
 
 /**
  * ガチャの中身を作る。
  * ・食べたいリスト（家で作るもの）…いいねが多いほど出やすい
  * ・2週間以上作っていない献立
  * ・定番メニュー
- * 直近3日に食べた料理と、これから先に登録済みの料理は出さない。同じ料理は1つにまとめる（食べたい＞久しぶり＞定番）。
+ * 直近3日（今日を含む）に決めた料理は出さない。同じ料理は1つにまとめる（食べたい＞久しぶり＞定番）。
  */
 export function buildGachaPool(x: {
   today: string;
   wanted: { id: string; name: string; likes: number; requester: string | null }[];
-  /** 過去の献立（今日より前） */
+  /** これまでに決めた料理・献立の記録（今日の分を含む） */
   pastMeals: { title: string; date: string }[];
-  /** 今日以降に登録済みの料理名 */
+  /** 出さない料理名（予定済みなど） */
   upcomingTitles: string[];
   daysBetween: (from: string, to: string) => number;
 }): GachaCandidate[] {

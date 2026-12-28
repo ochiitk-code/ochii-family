@@ -1,7 +1,8 @@
 import "server-only";
 import { db, must } from "./db";
 import { getSettings } from "./settings";
-import { addDays, jstDate } from "./time";
+import { jstDate } from "./time";
+import { recentDishes } from "./dishes";
 import { AiError, generateJson, type ChatTurn } from "./gemini";
 import { parseProposals, type Ingredient, type Proposal } from "./meal-core";
 
@@ -9,7 +10,7 @@ import { parseProposals, type Ingredient, type Proposal } from "./meal-core";
 const FAMILY = "家族は5人（大人2人、高校2年生の女子、中学2年生の男子、小学6年生の男子）。日本の家庭料理が中心。";
 
 /** 家族全体の1日の上限を確認してから1回分を記録する */
-export async function useAiQuota(memberId: number, kind: "ask" | "quiz" | "ingredients") {
+export async function useAiQuota(memberId: number, kind: "ask" | "ingredients") {
   const today = jstDate();
   const s = await getSettings();
   const { count } = await db().from("ai_usage").select("id", { count: "exact", head: true }).eq("date", today);
@@ -28,7 +29,7 @@ async function context() {
   const [wanted, likes, recent, shopping] = await Promise.all([
     db().from("wanted_foods").select("id, name, kind").eq("status", "wanted").then((r) => must<{ id: string; name: string; kind: string }[]>(r)),
     db().from("wanted_food_likes").select("food_id").then((r) => must<{ food_id: string }[]>(r)),
-    db().from("meals").select("date, slot, title").gte("date", addDays(today, -14)).lte("date", addDays(today, 7)).order("date").then((r) => must<{ date: string; slot: string; title: string }[]>(r)),
+    recentDishes(14),
     db().from("shopping_items").select("name").eq("status", "open").then((r) => must<{ name: string }[]>(r)),
   ]);
   const likeCount = new Map<string, number>();
@@ -40,8 +41,8 @@ async function context() {
     FAMILY,
     "【家族の食べたいもの（賛成が多い順。id は提案に付けるときに使う）】",
     ...(wantedSorted.length ? wantedSorted.map((w) => `- id=${w.id} ${w.name}（${KIND[w.kind] ?? w.kind}、賛成${w.likes + 1}人）`) : ["- なし"]),
-    "【最近と予定の献立（同じものが続かないように）】",
-    ...(recent.length ? recent.map((m) => `- ${m.date} ${m.slot === "breakfast" ? "朝" : m.slot === "lunch" ? "昼" : "夕"}：${m.title}`) : ["- なし"]),
+    "【最近食べた料理（同じものが続かないように）】",
+    ...(recent.length ? recent.map((m) => `- ${m.date}：${m.title}`) : ["- なし"]),
     "【買い物リストにあって、これから買う予定の物】",
     shopping.length ? shopping.map((s) => s.name).join("、") : "なし",
   ];
@@ -93,19 +94,7 @@ export async function askMenu(memberId: number, history: ChatTurn[], userText: s
   return result;
 }
 
-/** クイズのひっかけ：正解と同じくらいありそうな、別の料理を3つ */
-export async function quizDistractors(memberId: number, title: string): Promise<string[]> {
-  await useAiQuota(memberId, "quiz");
-  const raw = await generateJson<{ dishes?: unknown }>({
-    system: "家庭の夕食当てクイズの選択肢を作ります。必ず日本語。正解とジャンルや手間が近く、家族が迷いそうな別の家庭料理を3つ挙げます。正解と同じ料理や言い換えは入れません。",
-    turns: [{ role: "user", text: `正解の料理：${title}` }],
-    schema: { type: "OBJECT", properties: { dishes: { type: "ARRAY", items: { type: "STRING" } } }, required: ["dishes"] },
-    temperature: 1,
-  });
-  return Array.isArray(raw.dishes) ? raw.dishes.filter((d): d is string => typeof d === "string").slice(0, 5) : [];
-}
-
-/** 手入力した献立の材料（5人分）を出してもらう */
+/** 料理の材料（5人分）を出してもらう */
 export async function mealIngredients(memberId: number, title: string, sides: string | null): Promise<Ingredient[]> {
   await useAiQuota(memberId, "ingredients");
   const raw = await generateJson<{ ingredients?: unknown }>({

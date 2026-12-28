@@ -177,8 +177,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ["points_shopping", "買い物担当（1日1回）", s.points_shopping],
                 ["points_wanted", "食べたいものが叶った", s.points_wanted],
                 ["points_quote", "家族の迷言の登録（週3件まで）", s.points_quote],
-                ["points_quiz", "夕食当てクイズ正解", s.points_quiz],
-                ["points_meal", "献立の登録（1日1回）", s.points_meal],
                 ["ai_daily_limit", "AI相談の回数（家族全体・1日）", s.ai_daily_limit],
                 ["gacha_daily_limit", "ごはんガチャの回数（家族全体・1日）", s.gacha_daily_limit],
               ] as const).map(([name, label, v]) => (

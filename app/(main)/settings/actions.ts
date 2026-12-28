@@ -91,8 +91,6 @@ export async function updatePointSettings(_prev: FormState, form: FormData): Pro
     points_shopping: n("points_shopping"),
     points_wanted: n("points_wanted"),
     points_quote: n("points_quote"),
-    points_quiz: n("points_quiz"),
-    points_meal: n("points_meal"),
     ai_daily_limit: Math.max(0, Math.min(200, Number(form.get("ai_daily_limit")) || 0)),
     gacha_daily_limit: Math.max(0, Math.min(20, Number(form.get("gacha_daily_limit")) || 0)),
   });
