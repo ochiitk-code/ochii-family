@@ -13,7 +13,7 @@ export class GachaError extends Error {}
 export async function gachaLeft(date = jstDate()): Promise<number> {
   const s = await getSettings();
   const { count } = await db().from("gacha_spins").select("id", { count: "exact", head: true }).eq("date", date);
-  return Math.max(0, (s.gacha_daily_limit ?? 3) - (count ?? 0));
+  return Math.max(0, (s.gacha_daily_limit ?? 5) - (count ?? 0));
 }
 
 export async function spinGacha(memberId: number): Promise<{ result: GachaResult; left: number }> {
