@@ -69,6 +69,7 @@ AIに送るのは、料理名・食べたいもの・買い物リストの品名
    - `supabase/migrations/0004_anime_quotes.sql`（今日の一言：アニメの名言30件）
    - `supabase/migrations/0005_more_quotes.sql`（今日の一言：アニメの名言50件・歴史上の人物の名言50件）
    - `supabase/migrations/0006_gacha.sql`（ごはんガチャ）
+   - `supabase/migrations/0009_free_store.sql`（買い物のお店を自由入力に）
    - `supabase/migrations/0007_decided_dishes.sql`（決めた料理の記録。献立・夕食当てクイズは2026年12月に廃止、データは残してある）
 3. Project Settings > API の `Project URL` と `service_role` キーを控える
 

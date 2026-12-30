@@ -5,7 +5,7 @@ import { db, must } from "@/lib/db";
 import { requireMember } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { addPoints, hasPointsToday } from "@/lib/points";
-import { parseItemInput } from "@/lib/shopping-core";
+import { parseItemInput, resolveStore } from "@/lib/shopping-core";
 
 type Item = { id: string; name: string; assignee_id: number | null; status: string; bought_by: number | null };
 
@@ -18,14 +18,14 @@ export async function addItem(form: FormData) {
   const me = await requireMember();
   const { name, quantity } = parseItemInput(String(form.get("item") ?? ""));
   if (!name) return;
-  const store = String(form.get("store") ?? "super");
+  const store = resolveStore(String(form.get("store") ?? "super"), form.get("storeCustom") as string | null);
   const assignee = form.get("assignee") ? Number(form.get("assignee")) : null;
   must(
     await db().from("shopping_items").insert({
       name: name.slice(0, 60),
       quantity,
       memo: String(form.get("memo") ?? "").trim() || null,
-      store: ["super", "drug", "other"].includes(store) ? store : "super",
+      store,
       added_by: me.id,
       assignee_id: assignee,
     }),

@@ -157,3 +157,20 @@ describe("合言葉の正規化", async () => {
     expect(normalizePassphrase("おちいけ")).toBe("おちいけ");
   });
 });
+
+import { resolveStore, storeLabel, storeOrder } from "@/lib/shopping-core";
+describe("買い物のお店", () => {
+  it("選んだお店と入力したお店名を保存する値にそろえる", () => {
+    expect(resolveStore("drug", null)).toBe("drug");
+    expect(resolveStore("__custom", "  セブン ")).toBe("セブン");
+    expect(resolveStore("__custom", "ドラッグストア")).toBe("drug");
+    expect(resolveStore("__custom", "")).toBe("other");
+    expect(resolveStore("無印良品", null)).toBe("無印良品");
+    expect(resolveStore("__custom", "ａｂｃ".repeat(10))).toHaveLength(20);
+  });
+  it("表示名と並び順", () => {
+    expect(storeLabel("super")).toBe("スーパー");
+    expect(storeLabel("セブン")).toBe("セブン");
+    expect(storeOrder(["other", "無印良品", "drug", "セブン", "super", "drug"])).toEqual(["super", "drug", "セブン", "無印良品", "other"]);
+  });
+});

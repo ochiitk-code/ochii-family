@@ -2,7 +2,8 @@ import { db, must } from "@/lib/db";
 import { requireMember } from "@/lib/session";
 import { getMembers, memberMap } from "@/lib/members";
 import { getSettings } from "@/lib/settings";
-import { STORE_LABEL } from "@/lib/shopping-core";
+import { STORE_LABEL, storeLabel, storeOrder } from "@/lib/shopping-core";
+import StorePicker from "@/components/StorePicker";
 import { jstDate, jstStartOfDayIso } from "@/lib/time";
 import AutoRefresh from "@/components/AutoRefresh";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
@@ -18,19 +19,24 @@ type Item = {
 export default async function ShoppingPage() {
   const me = await requireMember();
   const today = jstDate();
-  const [members, s, open, boughtToday, history] = await Promise.all([
+  const [members, s, open, boughtToday, history, pastStores] = await Promise.all([
     getMembers(),
     getSettings(),
     db().from("shopping_items").select("*").eq("status", "open").order("created_at").then((r) => must<Item[]>(r)),
     db().from("shopping_items").select("*").eq("status", "bought").gte("bought_at", jstStartOfDayIso(today)).order("bought_at", { ascending: false }).then((r) => must<Item[]>(r)),
     db().from("shopping_items").select("name").eq("status", "bought").gte("bought_at", new Date(Date.now() - 90 * 86400000).toISOString()).then((r) => must<{ name: string }[]>(r)),
+    db().from("shopping_items").select("store").gte("created_at", new Date(Date.now() - 180 * 86400000).toISOString()).then((r) => must<{ store: string }[]>(r)),
   ]);
+  // これまでに入力したお店（よく使う順に8件まで）
+  const storeCounts = new Map<string, number>();
+  pastStores.forEach((p) => { if (!(p.store in STORE_LABEL)) storeCounts.set(p.store, (storeCounts.get(p.store) ?? 0) + 1); });
+  const recentStores = [...storeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n]) => n);
   const mm = memberMap(members);
   const openNames = new Set(open.map((i) => i.name));
   const counts = new Map<string, number>();
   history.forEach((h) => counts.set(h.name, (counts.get(h.name) ?? 0) + 1));
   const frequent = [...counts.entries()].filter(([n]) => !openNames.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => n);
-  const groups = (["super", "drug", "other"] as const).map((k) => ({ key: k, items: open.filter((i) => i.store === k) })).filter((g) => g.items.length);
+  const groups = storeOrder(open.map((i) => i.store)).map((k) => ({ key: k, items: open.filter((i) => i.store === k) }));
 
   return (
     <main className="page">
@@ -46,13 +52,8 @@ export default async function ShoppingPage() {
           <input id="add-item" name="item" className="input grow" placeholder="品目を追加（例：牛乳 2本）" required maxLength={60} />
           <SubmitButton className="btn primary">追加</SubmitButton>
         </div>
-        <div className="row">
-          <label className="sr-only" htmlFor="add-store">お店</label>
-          <select id="add-store" name="store" className="select grow" defaultValue="super">
-            <option value="super">スーパー</option>
-            <option value="drug">ドラッグストア</option>
-            <option value="other">その他</option>
-          </select>
+        <div className="row wrap">
+          <StorePicker recent={recentStores} />
           <label className="sr-only" htmlFor="add-assignee">買う人</label>
           <select id="add-assignee" name="assignee" className="select grow" defaultValue="">
             <option value="">買う人：未定</option>
@@ -77,7 +78,7 @@ export default async function ShoppingPage() {
       {groups.length === 0 && <p className="muted small" style={{ padding: "0 4px" }}>買う物はありません</p>}
       {groups.map((g) => (
         <section key={g.key} className="card tight" style={{ paddingTop: 10 }}>
-          <h2 className="h3">{STORE_LABEL[g.key]}</h2>
+          <h2 className="h3">{storeLabel(g.key)}</h2>
           {g.items.map((it) => {
             const adder = mm.get(it.added_by);
             return (
