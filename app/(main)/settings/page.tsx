@@ -178,6 +178,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ["points_wanted", "食べたいものが叶った", s.points_wanted],
                 ["points_quote", "家族の迷言の登録（週3件まで）", s.points_quote],
                 ["ai_daily_limit", "AI相談の回数（家族全体・1日）", s.ai_daily_limit],
+                ["points_watch", "みたい作品をみんなで見た（追加した人に）", s.points_watch],
                 ["gacha_daily_limit", "ごはんガチャの回数（家族全体・1日）", s.gacha_daily_limit],
               ] as const).map(([name, label, v]) => (
                 <div key={name} className="row between">

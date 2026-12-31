@@ -174,3 +174,31 @@ describe("買い物のお店", () => {
     expect(storeOrder(["other", "無印良品", "drug", "セブン", "super", "drug"])).toEqual(["super", "drug", "セブン", "無印良品", "other"]);
   });
 });
+
+import { averageStars, normalizeTitle, parseJpProviders, parseTmdbSearch, posterUrl } from "@/lib/watch-core";
+describe("みたいリスト", () => {
+  it("TMDBの検索結果：人物を除き、アニメ・映画・ドラマを見分ける", () => {
+    const hits = parseTmdbSearch({ results: [
+      { media_type: "movie", id: 129, title: "千と千尋の神隠し", release_date: "2001-07-20", poster_path: "/a.jpg", genre_ids: [16, 10751] },
+      { media_type: "person", id: 1, name: "宮崎駿" },
+      { media_type: "tv", id: 2, name: "VIVANT", first_air_date: "2023-07-16", poster_path: null, genre_ids: [18] },
+      { media_type: "movie", id: 3, title: "ある映画", release_date: "", genre_ids: [28] },
+    ] });
+    expect(hits.map((h) => [h.title, h.kind, h.year])).toEqual([["千と千尋の神隠し", "anime", "2001"], ["VIVANT", "drama", "2023"], ["ある映画", "movie", null]]);
+  });
+  it("日本の見放題サービスを優先順に（重複・Amazon Channelをまとめる）", () => {
+    const p = parseJpProviders({ results: { JP: {
+      flatrate: [{ provider_name: "U-NEXT", display_priority: 3 }, { provider_name: "Netflix", display_priority: 1 }, { provider_name: "Netflix", display_priority: 1 }],
+      rent: [{ provider_name: "Apple TV", display_priority: 2 }],
+    }, US: { flatrate: [{ provider_name: "Hulu" }] } } });
+    expect(p).toEqual(["Netflix", "U-NEXT"]);
+    expect(parseJpProviders({ results: {} })).toEqual([]);
+  });
+  it("作品名のゆれ・画像URL・平均★", () => {
+    expect(normalizeTitle("SPY×FAMILY ")).toBe(normalizeTitle("ＳＰＹ×ＦＡＭＩＬＹ"));
+    expect(posterUrl("/abc.jpg", "w92")).toBe("https://image.tmdb.org/t/p/w92/abc.jpg");
+    expect(posterUrl("https://evil/x.jpg")).toBeNull();
+    expect(averageStars([5, 4, 4])).toBe("4.3");
+    expect(averageStars([])).toBeNull();
+  });
+});

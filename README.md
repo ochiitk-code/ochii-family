@@ -31,6 +31,11 @@
 
 AIに送るのは、料理名・食べたいもの・買い物リストの品名と「家族5人（大人2人、高校生・中学生・小学生）」という説明だけです。名前や予定は送りません。
 
+## みたいリスト
+
+家族で見たい映画・ドラマ・アニメのリスト。だれでも追加でき、ほかの人は「みたい！」で賛成（多い順に並ぶ）。見たら「みた！」で移し、1人ずつ★1〜5とひとこと感想。追加した作品をみんなで見たら、追加した人に +3pt（管理者が変更可）。
+作品探し（ポスター・日本の配信サービス）は TMDB を使う。Vercel に `TMDB_TOKEN`（TMDB の「APIリードアクセストークン」）を設定すると使える。作品情報は TMDB、配信情報は JustWatch 提供と画面に表示している。
+
 ## しくみ
 
 ```
@@ -70,6 +75,7 @@ AIに送るのは、料理名・食べたいもの・買い物リストの品名
    - `supabase/migrations/0005_more_quotes.sql`（今日の一言：アニメの名言50件・歴史上の人物の名言50件）
    - `supabase/migrations/0006_gacha.sql`（ごはんガチャ）
    - `supabase/migrations/0009_free_store.sql`（買い物のお店を自由入力に）
+   - `supabase/migrations/0010_watch.sql`（みたいリスト）
    - `supabase/migrations/0007_decided_dishes.sql`（決めた料理の記録。献立・夕食当てクイズは2026年12月に廃止、データは残してある）
 3. Project Settings > API の `Project URL` と `service_role` キーを控える
 

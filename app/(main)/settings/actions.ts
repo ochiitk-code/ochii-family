@@ -92,6 +92,7 @@ export async function updatePointSettings(_prev: FormState, form: FormData): Pro
     points_wanted: n("points_wanted"),
     points_quote: n("points_quote"),
     ai_daily_limit: Math.max(0, Math.min(200, Number(form.get("ai_daily_limit")) || 0)),
+    points_watch: n("points_watch"),
     gacha_daily_limit: Math.max(0, Math.min(20, Number(form.get("gacha_daily_limit")) || 0)),
   });
   revalidatePath("/settings");

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BowlIcon, CalendarIcon, CartIcon, HomeIcon, TodoIcon } from "./Icons";
+import { BowlIcon, CalendarIcon, CartIcon, HomeIcon, TodoIcon, TvIcon } from "./Icons";
 
 const items: { href: string; label: string; Icon: (p: { size?: number }) => React.ReactElement; also?: string[] }[] = [
   { href: "/", label: "ホーム", Icon: HomeIcon },
-  { href: "/calendar", label: "カレンダー", Icon: CalendarIcon },
+  { href: "/calendar", label: "予定", Icon: CalendarIcon },
   { href: "/todo", label: "ToDo", Icon: TodoIcon },
   { href: "/shopping", label: "買い物", Icon: CartIcon },
   { href: "/gohan/gacha", label: "ごはん", Icon: BowlIcon, also: ["/gohan", "/wants"] },
+  { href: "/watch", label: "みたい", Icon: TvIcon },
 ];
 
 export default function Nav() {
