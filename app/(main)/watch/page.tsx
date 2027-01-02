@@ -17,6 +17,7 @@ const MSG: Record<string, string> = {
   added: "追加しました。",
   dup: "同じ作品がもうリストにあったので、「みたい！」を付けました。",
   seen: "「みた」に移しました。★と感想を付けよう。",
+  edited: "保存しました。",
 };
 
 function Cover({ it, w, h }: { it: Item; w: number; h: number }) {
@@ -104,7 +105,10 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
                   <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.35, wordBreak: "break-word" }}>{it.title}{it.year && <span className="small muted" style={{ fontWeight: 400 }}>（{it.year}）</span>}</span>
                   <span className="small muted">{mm.get(it.created_by)?.name}が追加{it.memo ? `・${it.memo}` : ""}</span>
                   {(it.created_by === me.id || me.role === "admin") && (
-                    <form action={deleteWatch.bind(null, it.id)}><button className="link-btn small" style={{ color: "var(--muted)", padding: 0 }}>削除</button></form>
+                    <div className="row" style={{ gap: 14 }}>
+                      <Link href={`/watch/${it.id}/edit`} className="small" style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}>編集</Link>
+                      <form action={deleteWatch.bind(null, it.id)}><button className="link-btn small" style={{ color: "var(--muted)", padding: 0, minHeight: 32 }}>削除</button></form>
+                    </div>
                   )}
                 </div>
                 <div className="stack" style={{ gap: 4, alignItems: "stretch" }}>
@@ -177,7 +181,10 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
                   </form>
                 </details>
                 {(it.created_by === me.id || me.role === "admin") && (
-                  <form action={backToWant.bind(null, it.id)}><button className="link-btn small" style={{ color: "var(--muted)", padding: 0 }}>「みたい」に戻す</button></form>
+                  <div className="row" style={{ gap: 14 }}>
+                    <Link href={`/watch/${it.id}/edit`} className="small" style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}>編集</Link>
+                    <form action={backToWant.bind(null, it.id)}><button className="link-btn small" style={{ color: "var(--muted)", padding: 0, minHeight: 32 }}>「みたい」に戻す</button></form>
+                  </div>
                 )}
               </article>
             );

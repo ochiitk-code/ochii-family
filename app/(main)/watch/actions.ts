@@ -75,6 +75,38 @@ export async function addWatch(form: FormData) {
   redirect("/watch?msg=added");
 }
 
+/** 登録した内容を直す（追加した人と管理者） */
+export async function updateWatch(itemId: string, form: FormData) {
+  const me = await requireMember();
+  const it = must<Item>(await db().from("watch_items").select("id, title, created_by, status, tmdb_type, tmdb_id").eq("id", itemId).single());
+  if (it.created_by !== me.id && me.role !== "admin") redirect("/watch");
+  const title = String(form.get("title") ?? "").trim().slice(0, 80);
+  if (!title) return;
+  const kindRaw = String(form.get("kind") ?? "movie");
+  const kind: WatchKind = (WATCH_KINDS as string[]).includes(kindRaw) ? (kindRaw as WatchKind) : "movie";
+  const tmdbType = form.get("tmdbType") === "tv" ? "tv" : form.get("tmdbType") === "movie" ? "movie" : null;
+  const tmdbId = tmdbType ? Number(form.get("tmdbId")) || null : null;
+  const posterPath = String(form.get("posterPath") ?? "");
+  const year = String(form.get("year") ?? "");
+  must(
+    await db()
+      .from("watch_items")
+      .update({
+        title,
+        kind,
+        where_text: String(form.get("where") ?? "").trim().slice(0, 60) || null,
+        memo: String(form.get("memo") ?? "").trim().slice(0, 200) || null,
+        tmdb_type: tmdbId ? tmdbType : null,
+        tmdb_id: tmdbId,
+        poster_path: tmdbId && /^\/[\w.-]+$/.test(posterPath) ? posterPath : null,
+        year: tmdbId && /^\d{4}$/.test(year) ? year : null,
+      })
+      .eq("id", itemId),
+  );
+  refresh();
+  redirect(`/watch?${it.status === "seen" ? "tab=seen&" : ""}msg=edited`);
+}
+
 export async function toggleWatchLike(itemId: string) {
   const me = await requireMember();
   const { data } = await db().from("watch_likes").select("item_id").eq("item_id", itemId).eq("member_id", me.id).maybeSingle();

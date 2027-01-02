@@ -1,21 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addWatch, providersAction, searchWatchAction } from "@/app/(main)/watch/actions";
+import { addWatch, providersAction, searchWatchAction, updateWatch } from "@/app/(main)/watch/actions";
 import { KIND_LABEL, posterUrl, WATCH_KINDS, WHERE_PRESETS, type TmdbHit, type WatchKind } from "@/lib/watch-core";
 import SubmitButton from "./SubmitButton";
 
 const CUSTOM = "__custom";
 
-export default function WatchAddForm({ searchEnabled }: { searchEnabled: boolean }) {
+export type WatchInitial = { id: string; title: string; kind: WatchKind; where: string | null; memo: string | null; tmdb: TmdbHit | null };
+
+export default function WatchAddForm({ searchEnabled, initial }: { searchEnabled: boolean; initial?: WatchInitial }) {
+  const initWhere = initial?.where ?? "";
+  const initIsPreset = !initWhere || WHERE_PRESETS.includes(initWhere);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<TmdbHit[] | null>(null);
   const [searchErr, setSearchErr] = useState<string | null>(null);
-  const [picked, setPicked] = useState<TmdbHit | null>(null);
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<WatchKind>("movie");
-  const [where, setWhere] = useState<string>("");
-  const [custom, setCustom] = useState("");
+  const [picked, setPicked] = useState<TmdbHit | null>(initial?.tmdb ?? null);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [kind, setKind] = useState<WatchKind>(initial?.kind ?? "movie");
+  const [where, setWhere] = useState<string>(initIsPreset ? initWhere : CUSTOM);
+  const [custom, setCustom] = useState(initIsPreset ? "" : initWhere);
   const [providers, setProviders] = useState<string[]>([]);
   const [searching, startSearch] = useTransition();
   const [loadingProv, startProv] = useTransition();
@@ -55,7 +59,7 @@ export default function WatchAddForm({ searchEnabled }: { searchEnabled: boolean
     <div className="stack" style={{ gap: 14 }}>
       {searchEnabled && (
         <section className="card" style={{ gap: 8 }}>
-          <label htmlFor="w-q" className="label">作品を探す（ポスターと配信サービスを自動で入れます）</label>
+          <label htmlFor="w-q" className="label">{initial ? "作品を探し直す（ポスターと配信サービスを入れ直します）" : "作品を探す（ポスターと配信サービスを自動で入れます）"}</label>
           <div className="row">
             <input id="w-q" className="input grow" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} placeholder="例：千と千尋" maxLength={60} enterKeyHint="search" />
             <button type="button" className="btn" onClick={search} disabled={searching || !q.trim()}>{searching ? "…" : "探す"}</button>
@@ -84,13 +88,13 @@ export default function WatchAddForm({ searchEnabled }: { searchEnabled: boolean
         </section>
       )}
 
-      <form action={addWatch} className="card" style={{ gap: 14 }}>
+      <form action={initial ? updateWatch.bind(null, initial.id) : addWatch} className="card" style={{ gap: 14 }}>
         {picked && (
           <div className="row" style={{ gap: 10, alignItems: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {posterUrl(picked.posterPath, "w92") && <img src={posterUrl(picked.posterPath, "w92")!} alt="" width={40} height={58} style={{ width: 40, height: 58, objectFit: "cover", borderRadius: 6 }} />}
-            <span className="small grow">TMDBの作品「{picked.title}{picked.year ? `（${picked.year}）` : ""}」で登録します</span>
-            <button type="button" className="link-btn small" onClick={clearPick}>やめる</button>
+            <span className="small grow">TMDBの作品「{picked.title}{picked.year ? `（${picked.year}）` : ""}」{initial ? "とつながっています" : "で登録します"}</span>
+            <button type="button" className="link-btn small" onClick={clearPick}>{initial ? "つながりを外す" : "やめる"}</button>
             <input type="hidden" name="tmdbType" value={picked.tmdbType} />
             <input type="hidden" name="tmdbId" value={picked.tmdbId} />
             <input type="hidden" name="posterPath" value={picked.posterPath ?? ""} />
@@ -132,10 +136,10 @@ export default function WatchAddForm({ searchEnabled }: { searchEnabled: boolean
 
         <div className="field">
           <label className="label" htmlFor="w-memo">ひとこと（任意）</label>
-          <input id="w-memo" name="memo" className="input" maxLength={200} placeholder="例：年末にみんなで" />
+          <input id="w-memo" name="memo" className="input" maxLength={200} defaultValue={initial?.memo ?? ""} placeholder="例：年末にみんなで" />
         </div>
-        <SubmitButton className="btn primary" pendingText="追加中…">追加する</SubmitButton>
-        <p className="tiny muted" style={{ margin: 0 }}>同じ作品がもうリストにあるときは、追加せずに「みたい！」を付けます。</p>
+        <SubmitButton className="btn primary" pendingText={initial ? "保存中…" : "追加中…"}>{initial ? "保存する" : "追加する"}</SubmitButton>
+        {!initial && <p className="tiny muted" style={{ margin: 0 }}>同じ作品がもうリストにあるときは、追加せずに「みたい！」を付けます。</p>}
       </form>
       {searchEnabled && <p className="tiny muted" style={{ margin: 0, padding: "0 4px" }}>作品の情報：TMDB（This product uses the TMDB API but is not endorsed or certified by TMDB.）・配信情報：JustWatch</p>}
     </div>
